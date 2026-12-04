@@ -11,6 +11,8 @@ const PLATS = [
   { id: 'cabillaud', nom: 'Dos de cabillaud' },
   { id: 'magret', nom: 'Demi-magret de canard' },
 ];
+// Réponses de test à ne jamais compter dans le décompte (téléphones normalisés).
+const EXCLUS = new Set(['0619124021']);
 const telNorm = (t) => String(t || '').replace(/\D/g, '').replace(/^33/, '0');
 const n = (v) => Math.max(0, Math.min(60, parseInt(v, 10) || 0));
 
@@ -24,7 +26,7 @@ async function reponses() {
   // Une seule réponse par téléphone : la plus récente.
   const parTel = new Map();
   for (const c of out.sort((a, b) => a.created - b.created)) parTel.set(c.metadata.tel_norm || c.id, c);
-  return [...parTel.values()];
+  return [...parTel.values()].filter((c) => !EXCLUS.has(c.metadata.tel_norm));
 }
 
 function decompte(liste) {
@@ -60,7 +62,7 @@ module.exports = async (req, res) => {
     const avant = await reponses();
     remplace = avant.some((c) => c.metadata.tel_norm === meta.tel_norm);
     const autres = avant.filter((c) => c.metadata.tel_norm !== meta.tel_norm).map((c) => c.metadata);
-    total = decompte([...autres, meta]);
+    total = decompte(EXCLUS.has(meta.tel_norm) ? autres : [...autres, meta]);
     const cust = { name: nom, phone: tel, description: `Menu Réveillon : ${nom}`, metadata: {} };
     if (email) cust.email = email;
     for (const [k, v] of Object.entries(meta)) if (v !== '') cust.metadata[k] = v;
