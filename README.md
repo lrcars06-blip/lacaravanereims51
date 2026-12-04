@@ -49,6 +49,13 @@ Lien privé : `solde.html?s=<id soirée>&k=<clé>` (même clé que l'acompte, ch
 Le client saisit l'e-mail de son acompte → solde exact (total − acompte, enfants compris) → paiement Stripe + facture de solde.
 Webhook : acompte marqué `solde_paye`, mention « Soldé en ligne » dans le Sheet, e-mails client et La Caravane. Rappel et compte rendu indiquent « réglé ».
 
+## Choix des plats du Réveillon
+Lien à envoyer par SMS : `https://lacaravanereims.com/menu?k=<clé du Réveillon>` (clé de `api/_acomptes.js`).
+Le client indique nom de réservation, téléphone, nombre de dos de cabillaud / demi-magrets / menus enfant (total = personnes), précisions.
+Chaque réponse : e-mail à RESERVATION_EMAIL avec le décompte total à jour pour le traiteur, copie au client s'il donne son e-mail.
+Réponses gardées dans Stripe (clients `kind=menu`) ; une réponse avec le même téléphone remplace la précédente (« [MODIFICATION] » dans l'objet).
+Plats modifiables dans `api/menu.js` (PLATS).
+
 ## Factures d'acompte
 Stripe génère une facture (préfixe CARAV) pour chaque acompte payé et l'envoie au client avec son reçu
 (`invoice_creation` dans api/checkout.js ; e-mails « Paiements réussis » activés dans Stripe).
