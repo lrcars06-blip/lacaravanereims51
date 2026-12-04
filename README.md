@@ -51,7 +51,7 @@ Webhook : acompte marqué `solde_paye`, mention « Soldé en ligne » dans le Sh
 
 ## Choix des plats du Réveillon
 Lien à envoyer par SMS : `https://lacaravanereims.com/menu?k=<clé du Réveillon>` (clé de `api/_acomptes.js`).
-Le client indique nom de réservation, téléphone, nombre de dos de cabillaud / demi-magrets / menus enfant (total = personnes), précisions.
+Le client indique nom de réservation, téléphone, nombre de dos de cabillaud / demi-magrets (total = personnes), précisions.
 Chaque réponse : e-mail à RESERVATION_EMAIL avec le décompte total à jour pour le traiteur, copie au client s'il donne son e-mail.
 Réponses gardées dans Stripe (clients `kind=menu`) ; une réponse avec le même téléphone remplace la précédente (« [MODIFICATION] » dans l'objet).
 Plats modifiables dans `api/menu.js` (PLATS).

@@ -113,7 +113,6 @@ textarea:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-c
     if (!j.ok) return fin('Lien indisponible', j.error === 'passee' ? 'Le Réveillon est passé.' : 'Ce lien n\'est pas valide.' + CONTACT);
     $('#lead').textContent = 'Soirée du ' + dateFr(j.date) + '. Indiquez le nom de votre réservation et le plat choisi par chaque personne de votre table.';
     j.plats.forEach(function (p) { ligne(p); });
-    ligne(j.enfant, 'Jusqu\'à 15 ans');
     f.hidden = false;
   }).catch(function () { fin('Lien indisponible', 'Le service ne répond pas pour le moment.' + CONTACT); });
   f.addEventListener('input', function () { $('#err').textContent = ''; });
