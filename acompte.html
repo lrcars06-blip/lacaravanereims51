@@ -41,6 +41,8 @@ footer a{color:var(--cream)}
 form{display:grid;gap:14px;margin:0 0 6px}
 label{display:grid;gap:6px;font-weight:600;font-size:.98rem}
 label small{font-weight:400;color:var(--ink-soft)}
+label.check{display:flex;gap:12px;align-items:flex-start;font-weight:400;font-size:.95rem;line-height:1.45}
+label.check input{width:26px;height:26px;min-height:0;flex:none;margin-top:2px;accent-color:var(--ink)}
 input{font:inherit;min-height:48px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(29,19,56,.28);background:#fff;color:var(--ink);width:100%}
 input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-color:var(--ink)}
 .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
@@ -73,6 +75,7 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
       <input class="hp" name="botcheck" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="total"><span>Acompte à payer (30 %)</span><b id="acompte">0 €</b></div>
       <p class="lead" style="margin:0;font-size:1rem" id="solde"></p>
+      <label class="check"><input type="checkbox" name="photos"><span>Je reconnais avoir été informé que des prises de vue photographiques et vidéos sont régulièrement réalisées à La Caravane à des fins de communication et de promotion sur son site internet et ses réseaux sociaux.<br>Je m'engage à transmettre cette information à l'ensemble des personnes comprises dans ma réservation.</span></label>
       <p class="err" id="err" role="alert"></p>
       <div class="actions"><button class="btn btn-ink" id="go" type="submit">Payer l'acompte</button></div>
     </form>
@@ -111,8 +114,9 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
     var a = parseInt(f.invites.value, 10) || 0, en = parseInt(f.enfants.value, 10) || 0;
     if (!f.nom.value.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(f.email.value.trim()) || f.telephone.value.replace(/\D/g, '').length < 9) { $('#err').textContent = 'Merci de renseigner votre nom, un e-mail et un téléphone valides.'; return; }
     if (a + en < 1) { $('#err').textContent = 'Indiquez au moins une personne.'; return; }
+    if (!f.photos.checked) { $('#err').textContent = 'Cochez la case sur les prises de vue pour continuer.'; f.photos.focus(); return; }
     $('#err').textContent = ''; $('#go').disabled = true; $('#go').textContent = 'Redirection vers le paiement…';
-    fetch('api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soiree: s, cle: k, nom: f.nom.value, email: f.email.value, telephone: f.telephone.value, invites: a, enfants: en, botcheck: f.botcheck.value }) })
+    fetch('api/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ soiree: s, cle: k, nom: f.nom.value, email: f.email.value, telephone: f.telephone.value, invites: a, enfants: en, photos: f.photos.checked, botcheck: f.botcheck.value }) })
       .then(function (r) { return r.json(); }).then(function (j) {
         if (j.ok && j.url) { location.href = j.url; return; }
         if (j.error === 'complet') { $('#err').textContent = j.restant ? 'Il n\'y a plus assez de places pour ce nombre de personnes. Appelez-nous au 03 26 07 59 10.' : 'Toutes les places de cette soirée sont déjà confirmées. Appelez-nous au 03 26 07 59 10.'; $('#go').disabled = false; $('#go').textContent = 'Payer l\'acompte'; return; }

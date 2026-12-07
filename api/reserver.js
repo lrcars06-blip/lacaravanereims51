@@ -34,11 +34,14 @@ module.exports = async (req, res) => {
     if (evAsk.complet) return L.json(res, 409, { ok: false, error: 'complet', restant: 0 });
     const counts = await L.sheetCounts();
     if (counts) {
-      const restant = Math.max(0, Math.min(evAsk.places || 160, 160) - (evAsk.reservees || 0) - (counts[evAsk.id] || 0));
+      const restant = Math.max(0, Math.min(evAsk.places || 160, L.SOIREE_MAX) - (evAsk.reservees || 0) - (counts[evAsk.id] || 0));
       if (nAsk > restant) return L.json(res, 409, { ok: false, error: 'complet', restant });
     }
   }
 
+  // Case « prises de vue » obligatoire pour toute réservation de soirée (pass, repas sur place, liste d'attente).
+  if (evAsk && b.photos !== true) return L.json(res, 400, { ok: false, error: 'photos' });
+  const photosOk = evAsk ? new Date().toISOString() : '';
   const ev = evAsk;
   const f = fAsk, attente = !!b.attente, n = L.clean(b.invites, 4), prenom = nom.split(' ')[0];
   // Privatisation / Convivialité : impossible un jour de soirée de l'agenda (la salle est prise).
@@ -50,7 +53,7 @@ module.exports = async (req, res) => {
   let dansSheet = true;
   if (resaSoiree) {
     const meta = { event_id: ev.id, event_date: ev.date, formule: attente ? 'attente' : f === 'soiree' ? 'surplace' : 'pass', places: n,
-      telephone: tel, occasion: L.clean(b.occasion, 80), plateaux: L.clean(b.plateaux, 400), precisions: L.clean(b.precisions, 450) };
+      telephone: tel, occasion: L.clean(b.occasion, 80), plateaux: L.clean(b.plateaux, 400), precisions: L.clean(b.precisions, 450), photos_ok: photosOk };
     let client = null;
     try { client = await L.enregistrerResa(meta, { nom, email, telephone: tel }); } catch (e) { console.error('enregistrement resa', e.message); }
     const ref = 'web_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
@@ -59,7 +62,7 @@ module.exports = async (req, res) => {
   }
 
   // 2. La demande, pour La Caravane (répondre = écrire au client). Si le Sheet n'a pas répondu, l'objet le signale.
-  const interne = await L.sendMail({ to: L.env('RESERVATION_EMAIL'), subject: (dansSheet ? '' : '⚠️ À AJOUTER AU SHEET : ') + subject, text: message, replyTo: email });
+  const interne = await L.sendMail({ to: L.env('RESERVATION_EMAIL'), subject: (dansSheet ? '' : '⚠️ À AJOUTER AU SHEET : ') + subject, text: message + (photosOk ? `\n\n---\nPrises de vue : case cochée par le client le ${L.photoLigne({ photos_ok: photosOk })[1].replace('Information acceptée le ', '')}.\n« ${L.PHOTO_TXT} »` : ''), replyTo: email });
   if (!interne.ok && !resaSoiree) return L.json(res, 502, { ok: false });
 
   // 3. Accusé de réception au client (nécessite un domaine vérifié dans Resend)
@@ -84,6 +87,7 @@ module.exports = async (req, res) => {
     lignes = [['Date souhaitée', b.date ? L.dateFr(L.clean(b.date, 10)) : 'à définir'], ['Personnes', n], ['Formule', f === 'conviv' ? 'Convivialité' : 'Privatisation']];
   }
   if (b.plateaux) lignes.push(['Plateaux', L.clean(b.plateaux, 400)]);
+  if (photosOk) lignes.push(L.photoLigne({ photos_ok: photosOk }));
   await L.sendMail({ to: email, subject: titre + ' : La Caravane', replyTo: L.env('RESERVATION_EMAIL'), html: L.mailHtml({ titre, intro, lignes, fin, bloc: ev && !attente && (f === 'pass' || (f === 'soiree' && ev.surPlace)) ? L.INFOS_SECURITE : '' }) });
 
   return L.json(res, 200, { ok: true });

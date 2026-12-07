@@ -25,6 +25,7 @@ module.exports = async (req, res) => {
   if (!ev || ev.type !== 'repas' || (ev.surPlace && !lien)) return L.json(res, 400, { ok: false, error: 'soiree' });
   if (!(adultes >= (lien && enfants ? 0 : 1) && adultes <= 20 && enfants <= 20 && places >= 1)) return L.json(res, 400, { ok: false, error: 'places' });
   if (!nom || !L.isEmail(email) || tel.replace(/\D/g, '').length < 9) return L.json(res, 400, { ok: false, error: 'coordonnees' });
+  if (b.photos !== true) return L.json(res, 400, { ok: false, error: 'photos' });
   if (new Date(ev.date + 'T23:59:59') < new Date()) return L.json(res, 400, { ok: false, error: 'passee' });
 
   try {
@@ -48,7 +49,7 @@ module.exports = async (req, res) => {
     const meta = {
       event_id: ev.id, event_date: ev.date, places: String(places), nom, email, telephone: tel,
       occasion: L.clean(b.occasion, 80), plateaux: L.clean(b.plateaux, 400), precisions: L.clean(b.precisions, 450),
-      total: String(total), enfants: enfants ? String(enfants) : undefined, origine: lien ? 'telephone' : 'site',
+      total: String(total), enfants: enfants ? String(enfants) : undefined, origine: lien ? 'telephone' : 'site', photos_ok: new Date().toISOString(),
     };
     const desc = `${L.dateFr(ev.date)}, ${ev.heure}. Solde réglé sur place.`;
     const lines = {};

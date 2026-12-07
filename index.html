@@ -951,6 +951,8 @@ dialog.resa-box{width:min(100% - 16px,640px)}
       <div class="resa-q"><label for="rEmail">E-mail <span style="font-weight:400">(pour recevoir la confirmation)</span></label><input id="rEmail" type="email" inputmode="email" autocomplete="email" placeholder="prenom@exemple.fr"><span class="err" id="e-rEmail"></span></div>
       <label class="resa-ok"><input type="checkbox" id="rOk"><span>J'accepte les <a href="#cgv" data-legal="cgv">conditions de vente</a> et la <a href="#confidentialite" data-legal="confidentialite">confidentialité</a>.</span></label>
       <span class="err" id="e-rOk" style="color:#C6392E;font-weight:600"></span>
+      <label class="resa-ok"><input type="checkbox" id="rPhoto"><span>Je reconnais avoir été informé que des prises de vue photographiques et vidéos sont régulièrement réalisées à La Caravane à des fins de communication et de promotion sur son site internet et ses réseaux sociaux.<br>Je m'engage à transmettre cette information à l'ensemble des personnes comprises dans ma réservation.</span></label>
+      <span class="err" id="e-rPhoto" style="color:#C6392E;font-weight:600"></span>
       <button class="btn btn-ink resa-send" type="submit" id="rSend">Réserver</button>
       <p class="resa-msg" id="rMsg" hidden></p>
     </form>
@@ -1232,15 +1234,15 @@ dialog.resa-box{width:min(100% - 16px,640px)}
       affiche: 'affiche-celibataires-5-decembre.jpg', infos: ['Édition n° 2', 'DJ Baloo', 'Bracelets de couleur', 'Planches 18 € (2 pers.)'] },
     { id: 'blanche-2026-12-11', type: 'pass', titre: 'Soirée Blanche', date: '2026-12-11', heure: 'de 21h à 2h',
       texte: 'Le grand retour de la Soirée Blanche ! Une nuit chic, festive et dansante avec DJ Baloo, des années 80 à nos jours : disco, funk, rock, madison, slows, années 90, 2000 et tubes actuels. Tenue blanche conseillée. Planches apéritives à 18 € pour 2 (charcuterie, fromage ou mixte). Nos précédentes soirées blanches ont affiché complet : réservation de table vivement conseillée.',
-      prix: 10, prixTexte: 'le pass, 1 consommation incluse', places: 160, reservees: 0, complet: true, listeAttente: true, table: true,
+      prix: 10, prixTexte: 'le pass, 1 consommation incluse', places: 199, reservees: 0, complet: false, listeAttente: true, table: true,
       affiche: 'affiche-soiree-blanche-21h.jpg', infos: ['DJ Baloo', 'Tenue blanche conseillée', 'Années 80 à nos jours', 'Planches 18 € (2 pers.)'] },
     { id: 'noel-annees-80-2026-12-18', type: 'pass', titre: 'Soirée de Noël, spécial années 80, acte 4', date: '2026-12-18', heure: 'de 20h à 2h',
       texte: '4 actes, 1 seul DJ : DJ Chriss ! Après trois premières éditions mémorables, il revient pour le quatrième et dernier acte de notre saga années 80. Disco, funk, pop, rock, slows et tous les tubes légendaires des années 80, dans une ambiance de Noël festive. Planches apéritives à 18 €.',
-      prix: 10, prixTexte: 'le pass, 1 consommation offerte', places: 160, reservees: 95, complet: false, table: true,
+      prix: 10, prixTexte: 'le pass, 1 consommation offerte', places: 199, reservees: 95, complet: false, table: true,
       affiche: 'affiche-noel-annees-80.jpg', infos: ['DJ Chriss', 'Spécial années 80', 'Ambiance de Noël', 'Planches 18 €'] },
     { id: 'rhythm-of-the-night-2026-12-19', type: 'pass', titre: 'Rhythm of the Night', date: '2026-12-19', heure: 'de 20h à 2h',
       texte: 'La dernière grande soirée publique avant Noël ! DJ Luis vous prépare un véritable voyage musical : disco, funk, rock, madison, slows, années 80, 90, 2000, 2010 et tubes actuels. Une dernière occasion de se retrouver et de danser avant les fêtes. Après le 19 décembre, La Caravane fait une petite pause jusqu\'au réveillon du 31.',
-      prix: 10, prixTexte: 'le pass, 1 consommation offerte', places: 160, reservees: 96, complet: false, table: true,
+      prix: 10, prixTexte: 'le pass, 1 consommation offerte', places: 199, reservees: 96, complet: false, table: true,
       affiche: 'affiche-rhythm-of-the-night.jpg', infos: ['DJ Luis', 'Des années 80 à nos jours', 'Dernière soirée avant Noël', 'Planches 18 €'] },
     { id: 'reveillon-2026-12-31', type: 'repas', titre: 'Réveillon du jour de l\'an', date: '2026-12-31', heure: 'de 20h à 5h du matin',
       texte: 'Menu de réveillon, dont dos de cabillaud sauce champagne ou plat au canard et gratin dauphinois truffé, plateau de fromage, bûche rémoise aux biscuits roses de Reims. Menu enfant jusqu\'à 15 ans : 30 €.',
@@ -1296,7 +1298,7 @@ dialog.resa-box{width:min(100% - 16px,640px)}
       ['Dessert', 'Entremets aux fruits ou gâteau aux 3 chocolats, ou les deux, faits en pâtisserie.']] }
   };
   var MIN_CONVIV = 30, MIN_PRIV = 20, MAX = 200;
-  var SOIREE_MAX = 160; /* plafond de places par soirée, quelle que soit la valeur de « places » */
+  var SOIREE_MAX = 199; /* plafond de places par soirée, quelle que soit la valeur de « places » */
   var GALLERY = [
     ['salle-vue-ensemble.jpg', 'La salle en lumières de fête'],
     ['bar-life-is-champagne.jpg', 'Le bar « Life is Champagne »'],
@@ -1971,6 +1973,7 @@ dialog.resa-box{width:min(100% - 16px,640px)}
   };
   Object.keys(RR).forEach(function (id) { $('#' + id).addEventListener('input', function () { if ($('#' + id).hasAttribute('aria-invalid') && !RR[id]($('#' + id).value.trim())) fail(id, ''); }); });
   $('#rOk').addEventListener('change', function () { if ($('#rOk').checked) $('#e-rOk').textContent = ''; });
+  $('#rPhoto').addEventListener('change', function () { if ($('#rPhoto').checked) $('#e-rPhoto').textContent = ''; });
   function rSay(t) { $('#rMsg').textContent = t; $('#rMsg').hidden = false; $('#rMsg').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }
 
   $('#resaForm').addEventListener('submit', function (ev) {
@@ -1979,6 +1982,8 @@ dialog.resa-box{width:min(100% - 16px,640px)}
     Object.keys(RR).forEach(function (id) { if (!fail(id, RR[id]($('#' + id).value.trim())) && !bad) bad = $('#' + id); });
     $('#e-rOk').textContent = $('#rOk').checked ? '' : 'Cochez cette case pour réserver.';
     if (!$('#rOk').checked && !bad) bad = $('#rOk');
+    $('#e-rPhoto').textContent = $('#rPhoto').checked ? '' : 'Cochez cette case pour réserver.';
+    if (!$('#rPhoto').checked && !bad) bad = $('#rPhoto');
     if (bad) { bad.focus(); return; }
     var wait = rWait(e), f = e.type === 'pass' ? 'pass' : 'soiree';
     var nom = $('#rPrenom').value.trim() + ' ' + $('#rNom').value.trim(), dateFr = evDate(e).long;
@@ -1991,7 +1996,7 @@ dialog.resa-box{width:min(100% - 16px,640px)}
       'Date : ' + dateFr, 'Réservation : ' + quoi, '', 'Nom : ' + nom, 'E-mail : ' + $('#rEmail').value.trim(), 'Téléphone : ' + $('#rTel').value.trim(), '', 'Merci,', nom].join('\n');
     var payload = { subject: (wait ? 'Liste d\'attente' : f === 'pass' ? 'Pass soirée' : 'Soirée repas') + ', ' + e.titre + ', ' + dateFr, message: txt,
       nom: nom, email: $('#rEmail').value.trim(), telephone: $('#rTel').value.trim(), date: e.date, invites: String(rN), occasion: '', formule: f,
-      soiree: e.id, attente: wait, plateaux: '', options: '', precisions: '', botcheck: '' };
+      soiree: e.id, attente: wait, plateaux: '', options: '', precisions: '', photos: $('#rPhoto').checked, botcheck: '' };
     var btn = $('#rSend'), label = btn.textContent; btn.disabled = true; btn.textContent = 'Un instant…';
     var ko = function (m) { rSay(m || 'La réservation n\'est pas partie. Réessayez, ou appelez le 03 26 07 59 10.'); btn.disabled = false; btn.textContent = label; };
     if (!ONLINE) { ko('La réservation fonctionne une fois le site en ligne.'); return; }

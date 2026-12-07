@@ -9,8 +9,13 @@ const euro = (n) => new Intl.NumberFormat('fr-FR', { style: 'currency', currency
 const dateFr = (d) => new Date(d + 'T12:00:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Paris' });
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const soiree = (id) => SOIREES.find((s) => s.id === id);
-/* Places réservables en ligne : capacité (160 max) moins les réservations prises hors site ; la capacité entière si la soirée est complète. */
-const capEnLigne = (s) => { const cap = Math.min((s && s.places) || 160, 160), hors = (s && s.reservees) || 0; return s && s.complet && hors >= cap ? cap : Math.max(0, cap - hors); };
+/* Case obligatoire « prises de vue » (demande de Vincent, déc. 2026) : texte exact accepté par le client. */
+const PHOTO_TXT = "Je reconnais avoir été informé que des prises de vue photographiques et vidéos sont régulièrement réalisées à La Caravane à des fins de communication et de promotion sur son site internet et ses réseaux sociaux. Je m'engage à transmettre cette information à l'ensemble des personnes comprises dans ma réservation.";
+const photoLigne = (m) => (m && m.photos_ok ? ['Prises de vue', `Information acceptée le ${new Date(m.photos_ok).toLocaleString('fr-FR', { timeZone: 'Europe/Paris', dateStyle: 'short', timeStyle: 'short' })}`] : null);
+/* Jauge maximale d'une soirée (décision de Vincent, déc. 2026 : 199 au lieu de 160). */
+const SOIREE_MAX = 199;
+/* Places réservables en ligne : capacité (SOIREE_MAX au plus) moins les réservations prises hors site ; la capacité entière si la soirée est complète. */
+const capEnLigne = (s) => { const cap = Math.min((s && s.places) || 160, SOIREE_MAX), hors = (s && s.reservees) || 0; return s && s.complet && hors >= cap ? cap : Math.max(0, cap - hors); };
 const ACOMPTES = require('./_acomptes');
 /* Lien privé d'acompte valide pour cette soirée ? (clients ayant réservé par téléphone) */
 const lienAcompte = (id, cle) => { const a = ACOMPTES[id]; return a && cle && String(cle) === a.cle ? a : null; };
@@ -168,14 +173,14 @@ function ligneAcompte(pi) {
   const m = pi.metadata || {}, ev = soiree(m.event_id) || { titre: m.event_id, prix: 0, places: 160 };
   const pers = parseInt(m.places, 10) || 0, paye = (pi.amount_received || pi.amount || 0) / 100;
   return { event: m.event_id, titre: ev.titre, capacite: capEnLigne(ev), nom: m.nom, email: m.email, tel: m.telephone, personnes: pers,
-    statut: 'confirmé', paiement: `Acompte ${euro(paye)} · solde ${euro(soldeRestant(ev, m, paye))}${m.enfants ? ` (dont ${m.enfants} enfant${m.enfants > 1 ? 's' : ''})` : ''}`, ref: pi.id,
+    statut: 'confirmé', paiement: `Acompte ${euro(paye)} · solde ${euro(soldeRestant(ev, m, paye))}${m.enfants ? ` (dont ${m.enfants} enfant${m.enfants > 1 ? 's' : ''})` : ''}${m.photos_ok ? ' · photos ✓' : ''}`, ref: pi.id,
     date: pi.created ? new Date(pi.created * 1000).toISOString() : undefined };
 }
 function ligneResa(c) {
   const m = c.metadata || {}, ev = soiree(m.event_id) || { titre: m.event_id, prix: 0, places: 160 };
   const pers = parseInt(m.places, 10) || 0, attente = m.formule === 'attente';
   return { event: m.event_id, titre: ev.titre, capacite: capEnLigne(ev), nom: c.name, email: c.email, tel: m.telephone || c.phone, personnes: pers,
-    statut: attente ? 'attente' : 'confirmé', paiement: attente ? 'Liste d\'attente' : m.formule === 'surplace' ? `Repas réglé sur place (${euro(pers * ev.prix)})` : `Pass sur place (${euro(pers * ev.prix)})`, ref: c.id || c.ref,
+    statut: attente ? 'attente' : 'confirmé', paiement: (attente ? 'Liste d\'attente' : m.formule === 'surplace' ? `Repas réglé sur place (${euro(pers * ev.prix)})` : `Pass sur place (${euro(pers * ev.prix)})`) + (m.photos_ok ? ' · photos ✓' : ''), ref: c.id || c.ref,
     date: c.created ? new Date(c.created * 1000).toISOString() : undefined };
 }
 /* Rattrapage : renvoie au Sheet toutes les réservations Stripe des soirées à venir (sans doublon, le Sheet dédoublonne par réf). */
@@ -220,4 +225,4 @@ async function acomptesSoiree(eventId) {
   return out;
 }
 
-module.exports = { capEnLigne, soldeEnLigne, soldeLibelle, soldeRestant, INFOS_SECURITE, sheetListe, lienAcompte, totalResa, sheetPost, sheetCounts, sheetAnnules, ligneAcompte, ligneResa, syncSheet, enregistrerResa, resasSoiree, acomptesSoiree, env, clean, isEmail, euro, dateFr, esc, soiree, siteUrl, readJson, readRaw, stripe, placesVendues, verifStripe, sendMail, mailHtml, json, SOIREES, DEPOSIT };
+module.exports = { SOIREE_MAX, PHOTO_TXT, photoLigne, capEnLigne, soldeEnLigne, soldeLibelle, soldeRestant, INFOS_SECURITE, sheetListe, lienAcompte, totalResa, sheetPost, sheetCounts, sheetAnnules, ligneAcompte, ligneResa, syncSheet, enregistrerResa, resasSoiree, acomptesSoiree, env, clean, isEmail, euro, dateFr, esc, soiree, siteUrl, readJson, readRaw, stripe, placesVendues, verifStripe, sendMail, mailHtml, json, SOIREES, DEPOSIT };

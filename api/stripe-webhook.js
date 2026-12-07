@@ -51,6 +51,7 @@ module.exports = async (req, res) => {
     ['Soirée', ev.titre], ['Date', `${L.dateFr(ev.date)}${ev.heure ? ', ' + ev.heure : ''}`], ['Places', m.enfants ? `${places} (dont ${m.enfants} enfant${m.enfants > 1 ? 's' : ''})` : String(places)],
     ['Acompte payé', L.euro(paye)], [L.soldeLibelle(ev.id), L.euro(solde)],
     m.plateaux ? ['Plateaux', m.plateaux] : null,
+    L.photoLigne(m),
   ];
 
   await Promise.all([

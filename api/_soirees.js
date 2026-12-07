@@ -129,9 +129,9 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "date": "2026-12-11",
     "heure": "de 21h à 2h",
     "prix": 10,
-    "places": 160,
+    "places": 199,
     "reservees": 0,
-    "complet": true,
+    "complet": false,
     "listeAttente": true
   },
   {
@@ -141,7 +141,7 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "date": "2026-12-18",
     "heure": "de 20h à 2h",
     "prix": 10,
-    "places": 160,
+    "places": 199,
     "reservees": 95,
     "complet": false
   },
@@ -152,7 +152,7 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "date": "2026-12-19",
     "heure": "de 20h à 2h",
     "prix": 10,
-    "places": 160,
+    "places": 199,
     "reservees": 96,
     "complet": false
   },
