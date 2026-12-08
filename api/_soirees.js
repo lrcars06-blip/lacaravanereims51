@@ -131,7 +131,7 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "prix": 10,
     "places": 199,
     "reservees": 0,
-    "complet": false,
+    "complet": true,
     "listeAttente": true
   },
   {
@@ -143,7 +143,7 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "prix": 10,
     "places": 199,
     "reservees": 95,
-    "complet": false
+    "complet": true
   },
   {
     "id": "rhythm-of-the-night-2026-12-19",
@@ -154,7 +154,7 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "prix": 10,
     "places": 199,
     "reservees": 96,
-    "complet": false
+    "complet": true
   },
   {
     "id": "reveillon-2026-12-31",
