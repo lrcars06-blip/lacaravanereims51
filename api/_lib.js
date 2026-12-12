@@ -180,7 +180,7 @@ function ligneResa(c) {
   const m = c.metadata || {}, ev = soiree(m.event_id) || { titre: m.event_id, prix: 0, places: 160 };
   const pers = parseInt(m.places, 10) || 0, attente = m.formule === 'attente';
   return { event: m.event_id, titre: ev.titre, capacite: capEnLigne(ev), nom: c.name, email: c.email, tel: m.telephone || c.phone, personnes: pers,
-    statut: attente ? 'attente' : 'confirmé', paiement: (attente ? 'Liste d\'attente' : m.formule === 'surplace' ? `Repas réglé sur place (${euro(pers * ev.prix)})` : `Pass sur place (${euro(pers * ev.prix)})`) + (m.photos_ok ? ' · photos ✓' : ''), ref: c.id || c.ref,
+    statut: attente ? 'attente' : 'confirmé', paiement: (attente ? 'Liste d\'attente' : m.formule === 'surplace' ? `Repas réglé sur place (${euro(pers * ev.prix)})` : `Pass sur place (${euro(pers * ev.prix)})`) + (m.empreinte_pm ? ` · empreinte ${euro(empreinteMontant(m))}` : '') + (m.photos_ok ? ' · photos ✓' : ''), ref: c.id || c.ref,
     date: c.created ? new Date(c.created * 1000).toISOString() : undefined };
 }
 /* Rattrapage : renvoie au Sheet toutes les réservations Stripe des soirées à venir (sans doublon, le Sheet dédoublonne par réf). */
@@ -204,6 +204,56 @@ async function enregistrerResa(meta, { nom, email, telephone }) {
   for (const [k, v] of Object.entries(meta)) if (v !== undefined && v !== null && v !== '') md[k] = String(v).slice(0, 490);
   return stripe('POST', '/customers', { name: nom, email, phone: telephone, description: `Réservation ${meta.formule} ${meta.event_id}`, metadata: { kind: 'resa', ...md } });
 }
+/* ---------- Empreinte bancaire (pass et repas réglés sur place, déc. 2026) ----------
+   Le client enregistre sa carte (Stripe Checkout, mode « setup ») : rien n'est débité.
+   10 € par personne sont débités seulement si Vincent le déclare absent (page absents.html), après la soirée.
+   Annulation gratuite par le client jusqu'à 48 h avant la soirée (lien annuler.html dans son e-mail). */
+const EMPREINTE_PP = 10, ANNUL_H = 48;
+/* Date et heure de Paris (hiver comme été) → objet Date. */
+function heureParis(date, hm) {
+  const guess = new Date(`${date}T${hm}:00Z`);
+  const off = new Date(guess.toLocaleString('en-US', { timeZone: 'Europe/Paris' })) - new Date(guess.toLocaleString('en-US', { timeZone: 'UTC' }));
+  return new Date(guess.getTime() - off);
+}
+const debutSoiree = (ev) => heureParis(ev.date, '19:00');
+const limiteAnnulation = (ev) => new Date(debutSoiree(ev).getTime() - ANNUL_H * 3600 * 1000);
+const dateHeureFr = (d) => d.toLocaleString('fr-FR', { timeZone: 'Europe/Paris', weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }).replace(':', 'h');
+const empreinteMontant = (m) => EMPREINTE_PP * (parseInt(m && m.places, 10) || 0);
+/* Jeton des liens privés (annulation client, page des absents). */
+function jeton(type, id) {
+  const cle = env('CRON_SECRET') || env('SHEET_SECRET') || env('STRIPE_SECRET_KEY');
+  return crypto.createHmac('sha256', cle).update(`${type}:${id}`).digest('base64url').slice(0, 22);
+}
+const jetonOk = (type, id, t) => { const a = Buffer.from(String(t || '')), b = Buffer.from(jeton(type, id)); return a.length === b.length && crypto.timingSafeEqual(a, b); };
+const lienAnnulation = (site, cus) => `${site}/annuler.html?r=${encodeURIComponent(cus)}&t=${jeton('annuler', cus)}`;
+const lienAbsents = (site, eventId) => `${site}/absents.html?s=${encodeURIComponent(eventId)}&k=${jeton('absents', eventId)}`;
+const EMPREINTE_TXT = (ev, m) => `Empreinte bancaire de ${euro(empreinteMontant(m))} (${EMPREINTE_PP} € par personne) : rien n'est débité. Ce montant n'est prélevé qu'en cas d'absence sans annulation. Annulation gratuite jusqu'au ${dateHeureFr(limiteAnnulation(ev))}.`;
+
+/* Réservation confirmée une fois la carte enregistrée (appelé par le webhook) : Sheet, e-mail à La Caravane, e-mail au client. */
+async function confirmerResaEmpreinte(cus, site) {
+  const m = cus.metadata || {}, ev = soiree(m.event_id);
+  if (!ev) return { ok: false };
+  const n = parseInt(m.places, 10) || 0, nom = cus.name || '', email = cus.email || '', tel = m.telephone || cus.phone || '';
+  const j = await sheetPost(ligneResa(cus));
+  const dansSheet = !env('SHEET_SECRET') || !!(j && j.ok);
+  const surPlace = m.formule === 'surplace';
+  const quoi = ev.gratuit ? `Table, entrée gratuite : ${n} personne${n > 1 ? 's' : ''}` : surPlace ? `Soirée repas réglée sur place : ${n} place${n > 1 ? 's' : ''} à ${euro(ev.prix)}` : `Pass soirée : ${n} pass à ${euro(ev.prix)}, réglés sur place`;
+  const texte = ['Nouvelle réservation (carte enregistrée pour l\'empreinte bancaire).', '', `Soirée : ${ev.titre}`, `Date : ${dateFr(ev.date)}`, `Réservation : ${quoi}`,
+    `Empreinte : ${euro(empreinteMontant(m))}, débitée seulement en cas d'absence (bouton « Absent » sur la page des absents après la soirée).`, '',
+    `Nom : ${nom}`, `E-mail : ${email}`, `Téléphone : ${tel}`, m.precisions ? `Précisions : ${m.precisions}` : '',
+    m.photos_ok ? `\n---\nPrises de vue : case cochée par le client le ${photoLigne(m)[1].replace('Information acceptée le ', '')}.\n« ${PHOTO_TXT} »` : ''].filter((x) => x !== '').join('\n');
+  await sendMail({ to: env('RESERVATION_EMAIL'), subject: (dansSheet ? '' : '⚠️ À AJOUTER AU SHEET : ') + `${surPlace ? 'Soirée repas' : 'Pass soirée'}, ${ev.titre}, ${dateFr(ev.date)} (${nom}, ${n} pers.)`, text: texte, replyTo: email || undefined });
+  const titre = ev.gratuit ? 'Votre table est réservée' : surPlace ? 'Votre place est réservée' : 'Votre pass est réservé';
+  const lignes = [['Soirée', ev.titre], ['Date', `${dateFr(ev.date)}, ${ev.heure}`],
+    ev.gratuit ? ['Personnes', `${n}, entrée gratuite`] : [surPlace ? 'Places' : 'Pass', `${n} × ${euro(ev.prix)}, à régler sur place`],
+    ['Empreinte bancaire', `${euro(empreinteMontant(m))}, rien n'est débité`], ['Annulation gratuite', `jusqu'au ${dateHeureFr(limiteAnnulation(ev))}`], photoLigne(m)];
+  const bouton = `<p style="margin:0 0 18px"><a href="${esc(lienAnnulation(site, cus.id))}" style="display:inline-block;padding:12px 20px;border-radius:999px;background:#FFF1C9;border:1.5px solid #FFC83D;color:#1D1338;font-weight:700;text-decoration:none">Annuler ma réservation</a></p>`;
+  await sendMail({ to: email, subject: titre + ' : La Caravane', replyTo: env('RESERVATION_EMAIL'), html: mailHtml({ titre, intro: `Bonjour ${esc(nom.split(' ')[0])}, c'est noté, on vous attend !`, lignes,
+    bloc: `<p style="margin:0 0 12px;color:#1D1338;font-size:15px;line-height:1.55">${esc(EMPREINTE_TXT(ev, m))} Un empêchement ? Annulez en un clic :</p>${bouton}` + INFOS_SECURITE,
+    fin: ev.gratuit ? 'Entrée gratuite, les consommations se règlent sur place.' : surPlace ? 'Le repas se règle sur place, le soir même.' : 'Le pass comprend l\'entrée et une consommation.' }) });
+  return { ok: true };
+}
+
 /* Réservations de test (clients Stripe) ignorées partout : Sheet, rattrapage, compte rendu. */
 const TESTS = new Set(['cus_VVpISzmFxpt5wq', 'cus_VVpHHdWdFTDFTY', 'cus_VVpDi6ikNzOA79', 'cus_VVleaIZQTqWsSf']);
 async function resasSoiree(eventId) {
@@ -225,4 +275,4 @@ async function acomptesSoiree(eventId) {
   return out;
 }
 
-module.exports = { SOIREE_MAX, PHOTO_TXT, photoLigne, capEnLigne, soldeEnLigne, soldeLibelle, soldeRestant, INFOS_SECURITE, sheetListe, lienAcompte, totalResa, sheetPost, sheetCounts, sheetAnnules, ligneAcompte, ligneResa, syncSheet, enregistrerResa, resasSoiree, acomptesSoiree, env, clean, isEmail, euro, dateFr, esc, soiree, siteUrl, readJson, readRaw, stripe, placesVendues, verifStripe, sendMail, mailHtml, json, SOIREES, DEPOSIT };
+module.exports = { EMPREINTE_PP, ANNUL_H, debutSoiree, limiteAnnulation, dateHeureFr, empreinteMontant, jeton, jetonOk, lienAnnulation, lienAbsents, EMPREINTE_TXT, confirmerResaEmpreinte, SOIREE_MAX, PHOTO_TXT, photoLigne, capEnLigne, soldeEnLigne, soldeLibelle, soldeRestant, INFOS_SECURITE, sheetListe, lienAcompte, totalResa, sheetPost, sheetCounts, sheetAnnules, ligneAcompte, ligneResa, syncSheet, enregistrerResa, resasSoiree, acomptesSoiree, env, clean, isEmail, euro, dateFr, esc, soiree, siteUrl, readJson, readRaw, stripe, placesVendues, verifStripe, sendMail, mailHtml, json, SOIREES, DEPOSIT };

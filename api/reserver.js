@@ -1,4 +1,4 @@
-// Demandes sans paiement en ligne : pass soirée, soirée repas réglée sur place, liste d'attente, privatisation, Convivialité.
+// Demandes sans paiement en ligne : pass soirée, soirée repas réglée sur place (avec empreinte bancaire), liste d'attente, privatisation, Convivialité.
 // Envoie la demande à La Caravane et un accusé de réception au client.
 const L = require('./_lib');
 // Fermetures exceptionnelles au public (même liste que FERMETURES dans index.html).
@@ -47,6 +47,35 @@ module.exports = async (req, res) => {
   // Privatisation / Convivialité : impossible un jour de soirée de l'agenda (la salle est prise).
   if ((f === 'exclu' || f === 'conviv') && L.SOIREES.some((s) => s.date === b.date)) return L.json(res, 409, { ok: false, error: 'date_agenda' });
   if (f === 'exclu' && nAsk && nAsk < 20) return L.json(res, 400, { ok: false, error: 'petit_groupe' });
+
+  // 0. Pass et repas réglés sur place : empreinte bancaire obligatoire (10 € / personne, débitée seulement en cas d'absence).
+  //    La réservation n'est confirmée (Sheet + e-mails) qu'une fois la carte enregistrée, par le webhook Stripe.
+  if (ev && !attente && (f === 'pass' || (f === 'soiree' && ev.surPlace)) && L.env('STRIPE_SECRET_KEY')) {
+    const nPers = parseInt(n, 10) || 0;
+    if (nPers < 1 || nPers > 40) return L.json(res, 400, { ok: false, error: 'places' });
+    const meta = { event_id: ev.id, event_date: ev.date, formule: f === 'soiree' ? 'surplace' : 'pass', places: String(nPers), telephone: tel,
+      occasion: L.clean(b.occasion, 80), plateaux: L.clean(b.plateaux, 400), precisions: L.clean(b.precisions, 450), photos_ok: photosOk };
+    try {
+      const md = { kind: 'resa_carte' }; for (const [k, v] of Object.entries(meta)) if (v) md[k] = String(v).slice(0, 490);
+      const cus = await L.stripe('POST', '/customers', { name: nom, email, phone: tel, description: `Réservation ${meta.formule} ${ev.id} (carte en attente)`, metadata: md });
+      const site = L.siteUrl(req), montant = L.euro(L.empreinteMontant(meta));
+      const q = new URLSearchParams({ type: f === 'soiree' ? 'place' : 'pass', prenom: nom.split(' ')[0], soiree: ev.titre, date: ev.date, n: String(nPers), prix: String(ev.prix), empreinte: String(L.empreinteMontant(meta)) });
+      if (ev.gratuit) q.set('gratuit', '1');
+      const session = await L.stripe('POST', '/checkout/sessions', {
+        mode: 'setup', locale: 'fr', customer: cus.id, payment_method_types: { 0: 'card' },
+        expires_at: Math.floor(Date.now() / 1000) + 31 * 60,
+        metadata: { type: 'empreinte', resa: cus.id, event_id: ev.id },
+        setup_intent_data: { metadata: { type: 'empreinte', resa: cus.id, event_id: ev.id }, description: `Empreinte ${montant} : ${ev.titre} (${ev.date}), ${nPers} pers.` },
+        custom_text: { submit: { message: `Aucun débit aujourd'hui. ${montant} (${L.EMPREINTE_PP} € par personne) ne seront prélevés qu'en cas d'absence sans annulation. Annulation gratuite jusqu'à ${L.ANNUL_H} h avant la soirée.` } },
+        success_url: `${site}/merci.html?${q.toString()}`,
+        cancel_url: `${site}/#agenda`,
+      });
+      return L.json(res, 200, { ok: true, url: session.url });
+    } catch (e) {
+      console.error('empreinte', e.message);
+      return L.json(res, 502, { ok: false, error: 'empreinte' });
+    }
+  }
 
   // 1. Réservation de soirée : inscrite dans le Google Sheet EN PREMIER (avant tout e-mail), avec relances.
   const resaSoiree = !!(ev && (attente || f === 'pass' || (f === 'soiree' && ev.surPlace)));

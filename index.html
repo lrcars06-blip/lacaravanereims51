@@ -510,6 +510,16 @@ dialog.legal-box::backdrop{background:rgba(6,4,16,.82);backdrop-filter:blur(4px)
 dialog.legal-box:focus,dialog.legal-box:focus-visible{outline:none}
 /* Fenêtre « Réserver une soirée » : grande, simple, lisible */
 dialog.resa-box{width:min(100% - 16px,640px)}
+.emp-pop[hidden]{display:none}
+.emp-pop{position:fixed;inset:0;z-index:5;display:grid;place-items:center;padding:16px;background:rgba(23,18,58,.72)}
+.emp-card{width:min(100%,520px);max-height:calc(100vh - 32px);overflow:auto;background:var(--paper);color:var(--ink);border-radius:24px;padding:clamp(22px,5vw,34px);box-shadow:0 30px 70px -20px rgba(0,0,0,.7)}
+.emp-card h2{font-family:var(--display);font-weight:400;font-size:clamp(1.6rem,5vw,2rem);line-height:1.1;margin:0 0 12px}
+.emp-card p{margin:0 0 12px;line-height:1.5}
+.emp-card ul{margin:0 0 18px;padding:0;list-style:none;display:grid;gap:10px}
+.emp-card li{padding:12px 14px;border-radius:12px;background:#fff;border:1.5px solid rgba(29,19,56,.14);line-height:1.4}
+.emp-card li b{color:var(--ink)}
+.emp-card .btn{width:100%;min-height:56px;font-size:1.08rem;margin-top:8px}
+.emp-card .emp-sorry{color:var(--ink-soft);font-size:.98rem}
 .resa-box .legal-in{padding:clamp(22px,5vw,40px);font-size:1.12rem}
 .resa-box h1{font-size:clamp(1.9rem,6vw,2.5rem)}
 .resa-sub{margin:4px 0 20px;color:var(--ink-soft)}
@@ -956,6 +966,19 @@ dialog.resa-box{width:min(100% - 16px,640px)}
       <button class="btn btn-ink resa-send" type="submit" id="rSend">Réserver</button>
       <p class="resa-msg" id="rMsg" hidden></p>
     </form>
+    <div class="emp-pop" id="empPop" hidden role="dialog" aria-modal="true" aria-labelledby="empT">
+      <div class="emp-card">
+        <h2 id="empT">Une petite garantie, merci de votre compréhension</h2>
+        <p class="emp-sorry">Trop de réservations ne sont pas honorées, et certaines sont même fausses. Chaque place réservée puis laissée vide, c'est une place refusée à quelqu'un d'autre. Ce n'est pas de votre fait, mais pour protéger nos soirées, nous devons désormais demander une <b>empreinte bancaire</b> à chaque réservation.</p>
+        <ul>
+          <li>✅ <b>Rien n'est débité aujourd'hui.</b> Vous enregistrez simplement votre carte, sur la page sécurisée de notre prestataire de paiement (Stripe).</li>
+          <li>💳 <b id="empMontant">10 €</b> ne seront prélevés <b>que si vous ne venez pas</b> sans nous prévenir.</li>
+          <li>📅 <b>Annulation gratuite</b> jusqu'au <b id="empLimite"></b>, en un clic depuis votre e-mail de confirmation.</li>
+        </ul>
+        <button class="btn btn-ink" type="button" id="empGo">J'enregistre ma carte et je réserve</button>
+        <button class="btn btn-ghost" type="button" id="empBack">Retour</button>
+      </div>
+    </div>
   </div>
 </dialog>
 <dialog class="legal-box" id="dlg-mentions" aria-labelledby="dlg-mentions-t">
@@ -1031,7 +1054,7 @@ dialog.resa-box{width:min(100% - 16px,640px)}
 <ul>
 <li><strong>Vercel Inc.</strong> (États-Unis) : hébergement du site.</li>
 <li><strong>Resend</strong> (Plus Five Five, Inc., États-Unis) : envoi des e-mails de confirmation et de rappel.</li>
-<li><strong>Stripe</strong> (Stripe Payments Europe, Ltd., Irlande) : paiement en ligne des acomptes.</li>
+<li><strong>Stripe</strong> (Stripe Payments Europe, Ltd., Irlande) : paiement en ligne des acomptes et enregistrement de la carte pour l'empreinte bancaire (la carte est conservée par Stripe, jamais par La Caravane, et n'est plus enregistrée après une annulation dans les délais).</li>
 <li><strong>Google</strong> : messagerie qui reçoit les demandes de réservation, et polices d'écriture du site (Google Fonts), qui reçoit votre adresse IP lors de l'affichage des pages.</li>
 </ul>
 <p>Lorsque ces prestataires traitent des données hors de l'Union européenne, le transfert est encadré par les clauses contractuelles types de la Commission européenne ou par le cadre de protection des données UE–États-Unis (Data Privacy Framework).</p>
@@ -1080,8 +1103,9 @@ dialog.resa-box{width:min(100% - 16px,640px)}
 
 <h2 id="cgv-soirees">3. Soirées et pass soirée</h2>
 <ul>
-<li><strong>Pass soirée :</strong> il donne accès à la soirée et comprend la consommation indiquée sur l'affiche. Il se réserve sans paiement en ligne et se règle sur place, le soir même. La réservation d'un pass ne garantit pas une table, sauf mention contraire confirmée par La Caravane.</li>
+<li><strong>Pass soirée :</strong> il donne accès à la soirée et comprend la consommation indiquée sur l'affiche. Il se réserve sans paiement en ligne, avec une empreinte bancaire (voir ci-dessous), et se règle sur place, le soir même. La réservation d'un pass ne garantit pas une table, sauf mention contraire confirmée par La Caravane.</li>
 <li><strong>Soirée repas :</strong> chaque soirée est limitée au nombre de places indiqué (160 places assises au maximum). La réservation est ferme après paiement de l'acompte en ligne.</li>
+<li><strong>Empreinte bancaire (pass soirée et soirées repas réglées sur place) :</strong> la réservation est confirmée après l'enregistrement d'une carte bancaire sur la page sécurisée de Stripe. Aucun montant n'est débité à la réservation. En cas d'absence sans annulation, La Caravane débite 10 € par personne réservée, après le début de la soirée. Le client peut annuler gratuitement jusqu'à 48 heures avant le début de la soirée, depuis le lien de son e-mail de confirmation : la carte n'est alors plus enregistrée et aucun montant n'est débité. Passé ce délai, l'annulation n'empêche pas le débit en cas d'absence. Le client est informé par e-mail de tout débit.</li>
 <li><strong>Liste d'attente :</strong> pour une soirée complète, l'inscription sur la liste d'attente ne vaut pas réservation. La Caravane recontacte les personnes inscrites, dans l'ordre d'inscription, si des places se libèrent.</li>
 </ul>
 
@@ -1974,6 +1998,15 @@ dialog.resa-box{width:min(100% - 16px,640px)}
   Object.keys(RR).forEach(function (id) { $('#' + id).addEventListener('input', function () { if ($('#' + id).hasAttribute('aria-invalid') && !RR[id]($('#' + id).value.trim())) fail(id, ''); }); });
   $('#rOk').addEventListener('change', function () { if ($('#rOk').checked) $('#e-rOk').textContent = ''; });
   $('#rPhoto').addEventListener('change', function () { if ($('#rPhoto').checked) $('#e-rPhoto').textContent = ''; });
+  var empOk = false, EMPREINTE_PP = 10, ANNUL_H = 48;
+  function empOpen(e) {
+    $('#empMontant').textContent = euro(rN * EMPREINTE_PP) + (rN > 1 ? ' (' + EMPREINTE_PP + ' € × ' + rN + ' personnes)' : '');
+    var d = new Date(e.date + 'T19:00:00'); d.setHours(d.getHours() - ANNUL_H);
+    $('#empLimite').textContent = d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' à 19h';
+    $('#empPop').hidden = false; $('#empGo').focus();
+  }
+  $('#empGo').addEventListener('click', function () { $('#empPop').hidden = true; empOk = true; $('#resaForm').requestSubmit(); });
+  $('#empBack').addEventListener('click', function () { $('#empPop').hidden = true; empOk = false; $('#rSend').focus(); });
   function rSay(t) { $('#rMsg').textContent = t; $('#rMsg').hidden = false; $('#rMsg').scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' }); }
 
   $('#resaForm').addEventListener('submit', function (ev) {
@@ -1985,6 +2018,9 @@ dialog.resa-box{width:min(100% - 16px,640px)}
     $('#e-rPhoto').textContent = $('#rPhoto').checked ? '' : 'Cochez cette case pour réserver.';
     if (!$('#rPhoto').checked && !bad) bad = $('#rPhoto');
     if (bad) { bad.focus(); return; }
+    /* Empreinte bancaire (pass et repas réglés sur place) : explication avant l'enregistrement de la carte. */
+    if (!rWait(e) && !rAcompte(e) && !empOk) { empOpen(e); return; }
+    empOk = false;
     var wait = rWait(e), f = e.type === 'pass' ? 'pass' : 'soiree';
     var nom = $('#rPrenom').value.trim() + ' ' + $('#rNom').value.trim(), dateFr = evDate(e).long;
     var quoi = wait ? 'LISTE D\'ATTENTE : ' + e.titre + ' (' + dateFr + '), ' + rN + ' personne' + (rN > 1 ? 's' : '')
@@ -2007,6 +2043,7 @@ dialog.resa-box{width:min(100% - 16px,640px)}
         if (j.httpOk && j.url) { window.location.href = j.url; return; }
         if (j.error === 'complet') { if (!j.restant) { e.reservees = evCap(e); renderEvents(); renderCal(); } ko(j.restant ? 'Il ne reste que ' + j.restant + ' place' + (j.restant > 1 ? 's' : '') + ' pour cette soirée. Réduisez le nombre de personnes.' : 'Cette soirée vient d\'être complète. Désolé !'); return; }
         if (j.error === 'pas_ouvert') { ko(evOuvTxt(e) + '.'); return; }
+        if (j.error === 'empreinte') { ko('L\'enregistrement de la carte n\'a pas pu démarrer. Réessayez, ou appelez le 03 26 07 59 10.'); return; }
         if (!j.httpOk) { ko(); return; }
         var q = new URLSearchParams({ type: wait ? 'attente' : f === 'pass' ? 'pass' : 'place', prenom: $('#rPrenom').value.trim(), soiree: e.titre, date: e.date, n: String(rN), prix: e.prix });
         if (e.gratuit) q.set('gratuit', '1');

@@ -49,6 +49,17 @@ Lien privé : `solde.html?s=<id soirée>&k=<clé>` (même clé que l'acompte, ch
 Le client saisit l'e-mail de son acompte → solde exact (total − acompte, enfants compris) → paiement Stripe + facture de solde.
 Webhook : acompte marqué `solde_paye`, mention « Soldé en ligne » dans le Sheet, e-mails client et La Caravane. Rappel et compte rendu indiquent « réglé ».
 
+## Empreinte bancaire (pass et repas réglés sur place)
+- À la réservation : fenêtre d'explication, puis enregistrement de la carte sur Stripe (Checkout mode « setup »). Aucun débit.
+  Client Stripe créé en `kind=resa_carte`, passé en `kind=resa` par le webhook quand la carte est enregistrée → Sheet + e-mails.
+- 10 € par personne (`EMPREINTE_PP` dans api/_lib.js et index.html), débités seulement en cas d'absence.
+- Annulation client gratuite jusqu'à 48 h avant 19h le jour de la soirée (`ANNUL_H`) : lien `annuler.html` dans l'e-mail de confirmation
+  → carte détachée, ligne « annulé » dans le Sheet (mention « Remboursé » ajoutée par le script, aucun argent n'avait été pris).
+- Absents : lien `absents.html?s=<soirée>&k=<jeton>` dans le compte rendu de la veille. Boutons actifs dès 19h le jour de la soirée,
+  double confirmation, débit hors session ; refus de la banque affiché (le client doit alors être contacté).
+- Liste d'attente, privatisation, Convivialité et soirées avec acompte : inchangées (pas d'empreinte).
+- Jetons des liens privés : HMAC de CRON_SECRET (changer CRON_SECRET invalide tous les liens envoyés).
+
 ## Choix des plats du Réveillon
 Lien à envoyer par SMS : `https://lacaravanereims.com/menu?k=<clé du Réveillon>` (clé de `api/_acomptes.js`).
 Le client indique nom de réservation, téléphone, nombre de dos de cabillaud / demi-magrets (total = personnes), précisions.

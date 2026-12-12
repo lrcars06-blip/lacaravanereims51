@@ -24,7 +24,7 @@ ${rows}
 <tr><td colspan="6" style="padding:10px 6px;background:#1D1338;color:#FAEBD3;font-weight:700;font-size:14px;text-align:right">TOTAL : ${resas.length} réservation${resas.length > 1 ? 's' : ''} · ${total} personne${total > 1 ? 's' : ''}</td></tr></table>`;
 }
 
-async function compteRendu(ev) {
+async function compteRendu(ev, site) {
   const lignes = [['Date', `${L.dateFr(ev.date)}${ev.heure ? ', ' + ev.heure : ''}`]];
   const ordre = (a, b) => a.t - b.t; // ordre d'arrivée des réservations
   let bloc = '', nbPers = 0;
@@ -72,7 +72,8 @@ async function compteRendu(ev) {
     to: L.env('RESERVATION_EMAIL'),
     subject,
     html: L.mailHtml({ titre: `Liste des réservations : ${ev.titre}`, intro: 'Voici la liste à jour du Google Sheet pour la soirée de demain. Imprimez ce mail pour le pointage à l\'arrivée.', lignes, bloc,
-      fin: 'Seules les lignes « confirmé » du Sheet comptent dans le total. La liste d\'attente est donnée pour information.' }),
+      fin: 'Seules les lignes « confirmé » du Sheet comptent dans le total. La liste d\'attente est donnée pour information.'
+        + (ev.type === 'pass' || ev.surPlace ? `<br><br><b>Après la soirée</b> : pour débiter l'empreinte bancaire (${L.EMPREINTE_PP} € par personne) d'un client absent sans prévenir, ouvrez <a href="${L.esc(L.lienAbsents(site, ev.id))}">la page des absents</a> et touchez « Absent : débiter » sur sa ligne.` : '') }),
   });
 }
 
@@ -87,7 +88,7 @@ module.exports = async (req, res) => {
   const soirees = L.SOIREES.filter((s) => s.date === jour);
   const envoyes = [];
   try {
-    for (const ev of soirees) { const r = await compteRendu(ev); if (r.ok) envoyes.push(ev.id); }
+    for (const ev of soirees) { const r = await compteRendu(ev, L.siteUrl(req)); if (r.ok) envoyes.push(ev.id); }
     return L.json(res, 200, { ok: true, date: jour, soirees: soirees.map((s) => s.id), envoyes });
   } catch (e) {
     console.error(e.message);

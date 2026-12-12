@@ -23,6 +23,22 @@ module.exports = async (req, res) => {
   if (event.type !== 'checkout.session.completed') return L.json(res, 200, { ok: true, ignored: event.type });
 
   const s = event.data.object;
+  // Empreinte bancaire : carte enregistrée (mode « setup ») → réservation confirmée.
+  if (s.mode === 'setup' && s.metadata && s.metadata.type === 'empreinte') {
+    try {
+      const cus = await L.stripe('GET', '/customers/' + s.metadata.resa);
+      if (cus.metadata && cus.metadata.kind === 'resa') return L.json(res, 200, { ok: true, deja: true }); // webhook rejoué
+      const si = await L.stripe('GET', '/setup_intents/' + s.setup_intent);
+      const pm = si.payment_method;
+      const maj = await L.stripe('POST', '/customers/' + cus.id, { invoice_settings: { default_payment_method: pm },
+        description: `Réservation ${cus.metadata.formule} ${cus.metadata.event_id}`, metadata: { kind: 'resa', empreinte_pm: pm, empreinte_ok: new Date().toISOString() } });
+      await L.confirmerResaEmpreinte(maj, L.siteUrl(req));
+      return L.json(res, 200, { ok: true, empreinte: true });
+    } catch (e) {
+      console.error('webhook empreinte', e.message);
+      return L.json(res, 500, { ok: false }); // Stripe rejouera
+    }
+  }
   if (s.payment_status !== 'paid') return L.json(res, 200, { ok: true, unpaid: true });
   const m = s.metadata || {};
 
