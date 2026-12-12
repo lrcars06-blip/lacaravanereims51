@@ -90,13 +90,13 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
     $('#lead').textContent = 'Le délai d\'annulation en ligne est dépassé.';
     $('#note').className = 'note warn'; $('#note').innerHTML = 'L\'annulation gratuite était possible jusqu\'au ' + esc(j.limite) + '.' + TEL;
   }
-  fetch('api/annuler?r=' + encodeURIComponent(r) + '&t=' + encodeURIComponent(t)).then(function (x) { return x.json(); }).then(function (j) {
+  fetch('api/empreinte?op=annuler&r=' + encodeURIComponent(r) + '&t=' + encodeURIComponent(t)).then(function (x) { return x.json(); }).then(function (j) {
     if (!j.ok) { $('#t').textContent = 'Lien indisponible'; $('#lead').innerHTML = 'Ce lien n\'est pas valide.' + TEL; return; }
     show(j);
   }).catch(function () { $('#lead').innerHTML = 'Le service ne répond pas pour le moment.' + TEL; });
   $('#go').addEventListener('click', function () {
     var b = $('#go'); b.disabled = true; b.textContent = 'Annulation…'; $('#err').textContent = '';
-    fetch('api/annuler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: r, t: t }) }).then(function (x) { return x.json(); }).then(function (j) {
+    fetch('api/empreinte?op=annuler', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ r: r, t: t }) }).then(function (x) { return x.json(); }).then(function (j) {
       if (j.titre) return show(j);
       throw 0;
     }).catch(function () { b.disabled = false; b.textContent = 'Oui, j\'annule ma réservation'; $('#err').innerHTML = 'L\'annulation n\'a pas fonctionné.' + TEL; });

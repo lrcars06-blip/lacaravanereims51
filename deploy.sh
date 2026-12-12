@@ -13,6 +13,7 @@ for f in $(grep -ohE "[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)" index.html | sort -u)
 done
 [ "$missing" = 0 ] || { echo "Déploiement annulé."; exit 1; }
 for f in api/*.js; do node --check "$f" >/dev/null || { echo "Erreur de syntaxe : $f"; exit 1; }; done
+NF=$(ls api/*.js | grep -v "/_" | wc -l); [ "$NF" -le 12 ] || { echo "Trop de fonctions serveur ($NF > 12, limite Vercel Hobby) : regrouper, ou nommer les modules _xxx.js."; exit 1; }
 
 # 2. Commit + push
 git add -A

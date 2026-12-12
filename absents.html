@@ -91,7 +91,7 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
     }).join('');
   }
   function load() {
-    fetch('api/absents?s=' + encodeURIComponent(s) + '&k=' + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (j) {
+    fetch('api/empreinte?op=absents&s=' + encodeURIComponent(s) + '&k=' + encodeURIComponent(k)).then(function (r) { return r.json(); }).then(function (j) {
       if (!j.ok) { $('#t').textContent = 'Lien indisponible'; $('#lead').textContent = 'Ce lien n\'est pas valide.'; return; }
       data = j; $('#t').textContent = j.titre;
       $('#lead').innerHTML = dateFr(j.date) + '. ' + (j.ouvert
@@ -105,7 +105,7 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
     var l = data.lignes.filter(function (x) { return x.id === b.dataset.id; })[0];
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmer : débiter ' + euro(l.montant) + ' à ' + l.nom.split(' ')[0]; return; }
     b.disabled = true; b.textContent = 'Débit en cours…';
-    fetch('api/absents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: s, k: k, id: l.id }) }).then(function (r) { return r.json(); }).then(function (j) {
+    fetch('api/empreinte?op=absents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: s, k: k, id: l.id }) }).then(function (r) { return r.json(); }).then(function (j) {
       if (j.ok) { l.etat = 'debite'; } else if (j.error === 'refuse') { l.etat = 'echec'; l.detail = j.code; } else if (j.error === 'annule') { l.etat = 'annule'; }
       draw();
     }).catch(function () { b.disabled = false; b.textContent = 'Réessayer'; });

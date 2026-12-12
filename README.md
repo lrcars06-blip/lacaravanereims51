@@ -58,6 +58,7 @@ Webhook : acompte marqué `solde_paye`, mention « Soldé en ligne » dans le Sh
 - Absents : lien `absents.html?s=<soirée>&k=<jeton>` dans le compte rendu de la veille. Boutons actifs dès 19h le jour de la soirée,
   double confirmation, débit hors session ; refus de la banque affiché (le client doit alors être contacté).
 - Liste d'attente, privatisation, Convivialité et soirées avec acompte : inchangées (pas d'empreinte).
+- Serveur : api/empreinte.js (?op=annuler | ?op=absents) → api/_annuler.js, api/_absents.js (limite Vercel Hobby : 12 fonctions).
 - Jetons des liens privés : HMAC de CRON_SECRET (changer CRON_SECRET invalide tous les liens envoyés).
 
 ## Choix des plats du Réveillon
