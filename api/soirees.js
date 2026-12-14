@@ -4,5 +4,5 @@ const { SOIREES, capEnLigne } = require('./_lib');
 module.exports = (req, res) => {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
-  res.end(JSON.stringify({ soirees: SOIREES.map((s) => ({ id: s.id, titre: s.titre, date: s.date, places: capEnLigne(s) })) }));
+  res.end(JSON.stringify({ soirees: SOIREES.filter((s) => !s.cache).map((s) => ({ id: s.id, titre: s.titre, date: s.date, places: capEnLigne(s) })) }));
 };

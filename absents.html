@@ -55,6 +55,7 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
 .row b{display:block;font-size:1.08rem}.row small{color:var(--ink-soft)}
 .tag{font-weight:700;font-size:.95rem;white-space:nowrap}.tag.ok{color:#1F7A2E}.tag.no{color:#7A1F16}.tag.grey{color:#8A8299}
 .row .btn{min-height:46px;padding:0 16px;white-space:nowrap}
+.row>span,.row>div:last-child{display:flex;align-items:center;flex-wrap:wrap;justify-content:flex-end;gap:6px}
 .btn-red{background:#C6392E;color:#fff}
 </style>
 </head>
@@ -82,12 +83,13 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
   function draw() {
     if (!data.lignes.length) { $('#list').innerHTML = '<p class="note">Aucune réservation avec empreinte bancaire pour cette soirée.</p>'; return; }
     $('#list').innerHTML = data.lignes.map(function (l) {
-      var droite = l.etat === 'debite' ? '<span class="tag no">Débité ' + euro(l.montant) + '</span>'
+      var droite = l.etat === 'rembourse' ? '<span class="tag grey">Remboursé ' + euro(l.montant) + '</span>'
+        : l.etat === 'debite' ? '<span class="tag no">Débité ' + euro(l.montant) + '</span><button class="btn btn-ghost" type="button" data-ref="' + esc(l.id) + '" style="margin-left:8px">Rembourser</button>'
         : l.etat === 'annule' ? '<span class="tag grey">Annulée</span>'
         : !data.ouvert ? '<span class="tag grey">' + euro(l.montant) + '</span>'
         : '<button class="btn btn-red" type="button" data-id="' + esc(l.id) + '">Absent : débiter ' + euro(l.montant) + '</button>';
       var echec = l.etat === 'echec' ? '<br><small style="color:#7A1F16">Dernier essai refusé : ' + esc(ERR[l.detail] || l.detail) + '. Contactez le client.</small>' : '';
-      return '<div class="row"><div><b>' + esc(l.nom) + '</b><small>' + l.personnes + ' pers. · ' + esc(l.tel) + '</small>' + echec + '</div>' + droite + '</div>';
+      return '<div class="row"><div><b>' + esc(l.nom) + '</b><small>' + l.personnes + ' pers. · ' + esc(l.tel) + '</small>' + echec + '</div><span>' + droite + '</span></div>';
     }).join('');
   }
   function load() {
@@ -101,6 +103,16 @@ input:focus-visible{outline:3px solid var(--bulb);outline-offset:1px;border-colo
     }).catch(function () { $('#lead').textContent = 'Le service ne répond pas. Réessayez.'; });
   }
   $('#list').addEventListener('click', function (e) {
+    var rb = e.target.closest('[data-ref]');
+    if (rb) {
+      var lr = data.lignes.filter(function (x) { return x.id === rb.dataset.ref; })[0];
+      if (rb.dataset.sure !== '1') { rb.dataset.sure = '1'; rb.textContent = 'Confirmer : rembourser ' + euro(lr.montant); return; }
+      rb.disabled = true; rb.textContent = 'Remboursement…';
+      fetch('api/empreinte?op=absents', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ s: s, k: k, id: lr.id, action: 'rembourser' }) }).then(function (r) { return r.json(); }).then(function (j) {
+        if (j.ok) lr.etat = 'rembourse'; draw();
+      }).catch(function () { rb.disabled = false; rb.textContent = 'Réessayer'; });
+      return;
+    }
     var b = e.target.closest('[data-id]'); if (!b) return;
     var l = data.lignes.filter(function (x) { return x.id === b.dataset.id; })[0];
     if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Confirmer : débiter ' + euro(l.montant) + ' à ' + l.nom.split(' ')[0]; return; }

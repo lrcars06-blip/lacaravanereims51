@@ -1271,8 +1271,12 @@ dialog.resa-box{width:min(100% - 16px,640px)}
     { id: 'reveillon-2026-12-31', type: 'repas', titre: 'Réveillon du jour de l\'an', date: '2026-12-31', heure: 'de 20h à 5h du matin',
       texte: 'Menu de réveillon, dont dos de cabillaud sauce champagne ou plat au canard et gratin dauphinois truffé, plateau de fromage, bûche rémoise aux biscuits roses de Reims. Menu enfant jusqu\'à 15 ans : 30 €.',
       prix: 95, prixTexte: 'par adulte, hors boissons. Menu enfant : 30 €', places: 160, reservees: 160, complet: true,
-      affiche: 'affiche-reveillon.jpg', infos: ['Menu de fête', 'Menu enfant 30 €', 'Jusqu\'à 5h du matin'] }
+      affiche: 'affiche-reveillon.jpg', infos: ['Menu de fête', 'Menu enfant 30 €', 'Jusqu\'à 5h du matin'] },
+    { id: 'test-empreinte-annulation-2026-12-20', type: 'pass', titre: 'TEST empreinte : annulation (privé)', date: '2026-12-20', heure: 'test', cache: true, texte: 'Soirée de test privée, invisible sans le lien de test.', prix: 10, prixTexte: 'test', places: 20, reservees: 0, complet: false, affiche: 'affiche-noel-annees-80.jpg', infos: ['TEST'] },
+    { id: 'test-empreinte-absent-2026-12-14', type: 'pass', titre: 'TEST empreinte : absent ce soir (privé)', date: '2026-12-14', heure: 'test', cache: true, texte: 'Soirée de test privée, invisible sans le lien de test.', prix: 10, prixTexte: 'test', places: 20, reservees: 0, complet: false, affiche: 'affiche-noel-annees-80.jpg', infos: ['TEST'] }
   ];
+  /* Soirées de test (cache: true) : visibles seulement avec ?test=1 dans l'adresse. */
+  EVENTS = EVENTS.filter(function (e) { return !e.cache || /[?&]test=1/.test(location.search); });
   /* PLATEAUX À PARTAGER. prix TTC d'un plateau de « pieces » pièces ; on commande par multiples (20, 40, 60…). */
   var PLATEAUX = [
     { id: 'amuse', nom: 'Plateau amuse-bouches salés', prix: 28, pieces: 20, affiche: '',

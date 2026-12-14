@@ -188,7 +188,7 @@ async function syncSheet() {
   if (!sheetOn() || !env('STRIPE_SECRET_KEY')) return { skipped: true };
   const today = new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const lignes = [];
-  for (const s of SOIREES.filter((x) => x.date >= today)) {
+  for (const s of SOIREES.filter((x) => x.date >= today && !x.cache)) {
     if (s.type === 'repas') (await acomptesSoiree(s.id)).forEach((pi) => lignes.push(ligneAcompte(pi)));
     else (await resasSoiree(s.id)).forEach((c) => lignes.push(ligneResa(c)));
   }
@@ -234,12 +234,12 @@ async function confirmerResaEmpreinte(cus, site) {
   const m = cus.metadata || {}, ev = soiree(m.event_id);
   if (!ev) return { ok: false };
   const n = parseInt(m.places, 10) || 0, nom = cus.name || '', email = cus.email || '', tel = m.telephone || cus.phone || '';
-  const j = await sheetPost(ligneResa(cus));
+  const j = ev.cache ? { ok: true } : await sheetPost(ligneResa(cus)); // soirée de test : pas de ligne dans le Sheet
   const dansSheet = !env('SHEET_SECRET') || !!(j && j.ok);
   const surPlace = m.formule === 'surplace';
   const quoi = ev.gratuit ? `Table, entrée gratuite : ${n} personne${n > 1 ? 's' : ''}` : surPlace ? `Soirée repas réglée sur place : ${n} place${n > 1 ? 's' : ''} à ${euro(ev.prix)}` : `Pass soirée : ${n} pass à ${euro(ev.prix)}, réglés sur place`;
   const texte = ['Nouvelle réservation (carte enregistrée pour l\'empreinte bancaire).', '', `Soirée : ${ev.titre}`, `Date : ${dateFr(ev.date)}`, `Réservation : ${quoi}`,
-    `Empreinte : ${euro(empreinteMontant(m))}, débitée seulement en cas d'absence (bouton « Absent » sur la page des absents après la soirée).`, '',
+    `Empreinte : ${euro(empreinteMontant(m))}, débitée seulement en cas d'absence.`, `Page des absents (boutons « Absent : débiter » et « Rembourser », actifs dès 19h le jour de la soirée) : ${lienAbsents(site, ev.id)}`, '',
     `Nom : ${nom}`, `E-mail : ${email}`, `Téléphone : ${tel}`, m.precisions ? `Précisions : ${m.precisions}` : '',
     m.photos_ok ? `\n---\nPrises de vue : case cochée par le client le ${photoLigne(m)[1].replace('Information acceptée le ', '')}.\n« ${PHOTO_TXT} »` : ''].filter((x) => x !== '').join('\n');
   await sendMail({ to: env('RESERVATION_EMAIL'), subject: (dansSheet ? '' : '⚠️ À AJOUTER AU SHEET : ') + `${surPlace ? 'Soirée repas' : 'Pass soirée'}, ${ev.titre}, ${dateFr(ev.date)} (${nom}, ${n} pers.)`, text: texte, replyTo: email || undefined });

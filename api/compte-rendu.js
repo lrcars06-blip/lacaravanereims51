@@ -85,7 +85,7 @@ module.exports = async (req, res) => {
   const q = new URL(req.url, 'http://x').searchParams.get('date');
   const demain = new Date(Date.now() + 24 * 3600 * 1000).toLocaleDateString('sv-SE', { timeZone: 'Europe/Paris' });
   const jour = /^\d{4}-\d{2}-\d{2}$/.test(q || '') ? q : demain;
-  const soirees = L.SOIREES.filter((s) => s.date === jour);
+  const soirees = L.SOIREES.filter((s) => s.date === jour && !s.cache);
   const envoyes = [];
   try {
     for (const ev of soirees) { const r = await compteRendu(ev, L.siteUrl(req)); if (r.ok) envoyes.push(ev.id); }

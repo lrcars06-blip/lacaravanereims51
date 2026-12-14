@@ -2,6 +2,30 @@
 // Prix, capacité et statut « complet » utilisés par le paiement en ligne.
 module.exports = { DEPOSIT: 0.3, SOIREES: [
   {
+    "id": "test-empreinte-annulation-2026-12-20",
+    "type": "pass",
+    "titre": "TEST empreinte : annulation (privé)",
+    "date": "2026-12-20",
+    "heure": "test",
+    "prix": 10,
+    "places": 20,
+    "reservees": 0,
+    "complet": false,
+    "cache": true
+  },
+  {
+    "id": "test-empreinte-absent-2026-12-14",
+    "type": "pass",
+    "titre": "TEST empreinte : absent ce soir (privé)",
+    "date": "2026-12-14",
+    "heure": "test",
+    "prix": 10,
+    "places": 20,
+    "reservees": 0,
+    "complet": false,
+    "cache": true
+  },
+  {
     "id": "caravane-en-fete-2026-10-23",
     "type": "pass",
     "titre": "La Caravane en fête",

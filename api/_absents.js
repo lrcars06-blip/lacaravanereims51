@@ -10,7 +10,7 @@ async function liste(ev) {
     .map((c) => {
       const m = c.metadata;
       return { id: c.id, nom: c.name, tel: m.telephone || c.phone || '', email: c.email || '', personnes: parseInt(m.places, 10) || 0, montant: L.empreinteMontant(m),
-        etat: m.debite ? 'debite' : (m.annule || annules.has(c.id)) ? 'annule' : m.debit_echec ? 'echec' : 'ok', detail: m.debit_echec || '' };
+        etat: m.rembourse ? 'rembourse' : m.debite ? 'debite' : (m.annule || annules.has(c.id)) ? 'annule' : m.debit_echec ? 'echec' : 'ok', detail: m.debit_echec || '' };
     }).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 
@@ -27,6 +27,17 @@ module.exports = async (req, res) => {
     const cus = await L.stripe('GET', '/customers/' + L.clean(b.id, 60));
     const m = cus.metadata || {};
     if (m.event_id !== ev.id || m.kind !== 'resa' || !m.empreinte_pm) return L.json(res, 404, { ok: false, error: 'resa' });
+    // Rembourser un débit (client qui appelle avec une bonne raison) : remboursement total, immédiat, client prévenu.
+    if (b.action === 'rembourser') {
+      if (!m.debite) return L.json(res, 409, { ok: false, error: 'pas_debite' });
+      if (m.rembourse) return L.json(res, 200, { ok: true, deja: true });
+      await L.stripe('POST', '/refunds', { payment_intent: m.debite, metadata: { type: 'absence', resa: cus.id } });
+      await L.stripe('POST', '/customers/' + cus.id, { metadata: { rembourse: new Date().toISOString() } });
+      await L.sendMail({ to: cus.email, replyTo: L.env('RESERVATION_EMAIL'), subject: 'Remboursement de votre empreinte : La Caravane',
+        html: L.mailHtml({ titre: 'Vous êtes remboursé(e)', intro: `Bonjour ${L.esc((cus.name || '').split(' ')[0])}, le montant débité pour la soirée « ${L.esc(ev.titre)} » vous a été remboursé. Il apparaîtra sur votre compte sous 5 à 10 jours selon votre banque.`,
+          lignes: [['Soirée', ev.titre], ['Date', L.dateFr(ev.date)], ['Montant remboursé', L.euro(L.empreinteMontant(m))]], fin: 'À bientôt à La Caravane !' }) });
+      return L.json(res, 200, { ok: true, rembourse: true });
+    }
     if (m.debite) return L.json(res, 200, { ok: true, deja: true });
     if (m.annule || (await L.sheetAnnules().catch(() => new Set())).has(cus.id)) return L.json(res, 409, { ok: false, error: 'annule' });
     const montant = L.empreinteMontant(m);
