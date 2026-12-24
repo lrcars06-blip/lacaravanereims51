@@ -2,30 +2,6 @@
 // Prix, capacité et statut « complet » utilisés par le paiement en ligne.
 module.exports = { DEPOSIT: 0.3, SOIREES: [
   {
-    "id": "test-empreinte-annulation-2026-12-20",
-    "type": "pass",
-    "titre": "TEST empreinte : annulation (privé)",
-    "date": "2026-12-20",
-    "heure": "test",
-    "prix": 10,
-    "places": 20,
-    "reservees": 0,
-    "complet": false,
-    "cache": true
-  },
-  {
-    "id": "test-empreinte-absent-2026-12-14",
-    "type": "pass",
-    "titre": "TEST empreinte : absent ce soir (privé)",
-    "date": "2026-12-14",
-    "heure": "test",
-    "prix": 10,
-    "places": 20,
-    "reservees": 0,
-    "complet": false,
-    "cache": true
-  },
-  {
     "id": "caravane-en-fete-2026-10-23",
     "type": "pass",
     "titre": "La Caravane en fête",
@@ -190,5 +166,71 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
     "places": 160,
     "reservees": 160,
     "complet": true
+  },
+  {
+    "id": "reouverture-2027-01-08",
+    "type": "pass",
+    "titre": "Que la fête recommence ! Soirée de réouverture",
+    "date": "2027-01-08",
+    "heure": "de 20h à 2h",
+    "prix": 10,
+    "places": 199,
+    "reservees": 0,
+    "complet": false
+  },
+  {
+    "id": "annees-80-2027-01-09",
+    "type": "pass",
+    "titre": "Spéciale années 80",
+    "date": "2027-01-09",
+    "heure": "de 20h à 2h",
+    "prix": 10,
+    "places": 199,
+    "reservees": 0,
+    "complet": false
+  },
+  {
+    "id": "celibataires-2027-01-15",
+    "type": "pass",
+    "titre": "Soirée célibataires, édition n° 1 de 2027",
+    "date": "2027-01-15",
+    "heure": "de 20h à 2h",
+    "prix": 10,
+    "places": 199,
+    "reservees": 0,
+    "complet": false
+  },
+  {
+    "id": "rhythm-of-the-night-2027-01-16",
+    "type": "pass",
+    "titre": "Rhythm of the Night",
+    "date": "2027-01-16",
+    "heure": "de 20h à 2h",
+    "prix": 10,
+    "places": 199,
+    "reservees": 0,
+    "complet": false
+  },
+  {
+    "id": "fiesta-du-patron-2027-01-22",
+    "type": "pass",
+    "titre": "La Fiesta du Patron",
+    "date": "2027-01-22",
+    "heure": "de 20h à 2h",
+    "prix": 10,
+    "places": 199,
+    "reservees": 0,
+    "complet": false
+  },
+  {
+    "id": "dj-chriss-2027-01-23",
+    "type": "pass",
+    "titre": "Soirée DJ Chriss",
+    "date": "2027-01-23",
+    "heure": "de 20h à 2h",
+    "prix": 10,
+    "places": 199,
+    "reservees": 0,
+    "complet": false
   }
 ] };
