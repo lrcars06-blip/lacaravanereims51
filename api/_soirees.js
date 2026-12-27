@@ -225,7 +225,7 @@ module.exports = { DEPOSIT: 0.3, SOIREES: [
   {
     "id": "dj-chriss-2027-01-23",
     "type": "pass",
-    "titre": "Soirée DJ Chriss",
+    "titre": "Memories, années 70 & 80",
     "date": "2027-01-23",
     "heure": "de 20h à 2h",
     "prix": 10,
