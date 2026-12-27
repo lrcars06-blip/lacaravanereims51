@@ -6,6 +6,9 @@ cd "$(dirname "$0")"
 MSG="${1:-Mise à jour du site}"
 SITE="https://lacaravanereims.com"
 
+# 0. Flux de l'agenda (application) régénéré depuis index.html
+node agenda-build.js
+
 # 1. Garde-fous : aucune image référencée ne doit manquer
 missing=0
 for f in $(grep -ohE "[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp)" index.html | sort -u); do

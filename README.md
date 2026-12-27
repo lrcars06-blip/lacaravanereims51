@@ -87,3 +87,7 @@ Stripe génère une facture (préfixe CARAV) pour chaque acompte payé et l'envo
 ## Tester (mode test Stripe)
 Réserver une soirée repas avec la carte 4242 4242 4242 4242, date future, CVC quelconque.
 Vérifier : retour sur merci.html, e-mails reçus, paiement visible dans Stripe, jauge qui baisse.
+
+## Application de Vincent
+- Bouton de l'accueil → `/appli`, redirigé vers l'application (adresse modifiable dans `vercel.json`, `redirects`).
+- Flux des soirées à venir : `https://lacaravanereims.com/api/soirees?agenda=1` (JSON, lecture seule). Régénéré depuis index.html par `deploy.sh` (`agenda-build.js`).

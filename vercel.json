@@ -14,5 +14,12 @@
       "source": "/menu",
       "destination": "/menu.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/appli",
+      "destination": "https://la-caravane-reims-appli.fantasticcatkin13.chatgpt.site",
+      "permanent": false
+    }
   ]
 }
